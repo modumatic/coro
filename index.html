@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema CORO</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="CORO">
+<meta name="theme-color" content="#D9E2E7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1418" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..900&family=Instrument+Sans:wght@400..700&display=swap">
+<style>
+/* CORO. Carta da zucchero, inchiostro, cinabro. Bodoni Moda per lettere e voci, Instrument Sans per i comandi. Una colonna, lettera a sinistra, voce a destra. */
+:root{--paper:#D9E2E7;--sheet:#F3F6F7;--ink:#12161A;--ink2:#46515C;--rule:#A9B9C3;--accent:#B8260F;--on-accent:#FFFFFF;--veil:rgb(10 14 18/.5);--display:"Bodoni Moda","Bodoni 72",Didot,"Times New Roman",serif;--ui:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#0F1418;--sheet:#182028;--ink:#E6ECEF;--ink2:#9FB0BB;--rule:#33424E;--accent:#FF6B4A;--on-accent:#190A05;--veil:rgb(0 0 0/.6);color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#0F1418;--sheet:#182028;--ink:#E6ECEF;--ink2:#9FB0BB;--rule:#33424E;--accent:#FF6B4A;--on-accent:#190A05;--veil:rgb(0 0 0/.6);color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font:400 16px/1.5 var(--ui);-webkit-text-size-adjust:100%;overflow-wrap:break-word}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px 72px}
+h1,h2,h3,p,figure{margin:0} h1,h2,h3{text-wrap:balance}
+button,textarea,input{font:inherit;color:inherit} main:focus{outline:0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border:1px solid var(--ink);border-radius:2px;background:transparent;font:600 16px/1.1 var(--ui);text-align:center;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)} .btn:disabled{opacity:.55;cursor:default}
+.link{background:none;border:0;padding:8px 0;font:500 14px/1.2 var(--ui);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.chip{min-height:34px;padding:0 12px;border:1px solid var(--ink2);border-radius:999px;background:transparent;font:500 13px/1 var(--ui);cursor:pointer} .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.label{display:block;margin-bottom:8px;font:600 12px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)} .hint{font-size:14px;line-height:1.4;color:var(--ink2)} .err{color:var(--accent)}
+.ta{display:block;width:100%;min-height:3.3em;resize:none;overflow:hidden;field-sizing:content;background:var(--sheet);border:0;border-bottom:2px solid var(--ink);border-radius:2px 2px 0 0;padding:12px 14px;font:500 20px/1.3 var(--display)} .ta.v2{font-style:italic;color:var(--accent)} .ta::placeholder{color:var(--ink2);font-style:italic;opacity:.75}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid var(--rule)}
+.brand{background:none;border:0;padding:10px 0;font:600 12px/1 var(--ui);letter-spacing:.16em;text-transform:uppercase;cursor:pointer}
+claude-header{display:inline-flex;align-items:center;gap:8px;--claude-color:var(--ink);--claude-background:transparent;--claude-radius:2px;--claude-height:34px;--claude-font-family:var(--ui)}
+.notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding:10px 12px;border-left:3px solid var(--accent);background:var(--sheet);font-size:14px}
+</style>
+<header class="bar">
+  <button class="brand" id="brand" type="button">Sistema CORO</button>
+</header>
+<div class="notice" id="store-note" role="status" hidden>
+  <span id="store-text"></span>
+  <button class="link" id="store-retry" type="button" hidden>Riprova</button>
+</div>
+
+<main id="view-home" tabindex="-1">
+
+<style>
+.system{padding-top:26px}
+.voices{list-style:none;margin:0;padding:0;display:grid}
+.voices li{display:grid;grid-template-columns:74px 1fr;column-gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--rule)}
+.voices .L{font:900 78px/.84 var(--display);text-align:center}
+.voices li:first-child .L{color:var(--accent)}
+.voices h2{font:600 12px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.voices p{margin-top:5px;font:500 italic 21px/1.22 var(--display)}
+.start{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;padding-top:22px}
+.start p{flex:1 1 230px;font-size:15px;color:var(--ink2)}
+.start .acts{display:flex;gap:10px;flex:1 1 230px}
+.start .acts .primary{flex:1}
+@media (min-width:760px){
+  .voices{grid-template-columns:repeat(4,1fr);column-gap:28px}
+  .voices li{grid-template-columns:1fr;row-gap:14px;align-items:start;align-content:start;padding:16px 0 0;border-bottom:0;border-top:1px solid var(--ink)}
+  .voices .L{font-size:128px;text-align:left}
+}
+</style>
+<section class="system" aria-labelledby="sys-h">
+  <h1 class="vh" id="sys-h">Sistema CORO</h1>
+  <ol class="voices">
+    <li><span class="L" aria-hidden="true">C</span><div><h2>Contraddizione</h2><p>Cosa senti insieme, che non dovrebbe starci?</p></div></li>
+    <li><span class="L" aria-hidden="true">O</span><div><h2>Oggetto</h2><p>Verso cosa, verso chi?</p></div></li>
+    <li><span class="L" aria-hidden="true">R</span><div><h2>Rischio</h2><p>Cosa rischi di perdere?</p></div></li>
+    <li><span class="L" aria-hidden="true">O</span><div><h2>Orologio</h2><p>Cosa sta finendo? Quanto è tardi?</p></div></li>
+  </ol>
+  <div class="start">
+    <p>Si parte dalla sensazione. Frase e immagine vengono dopo, scheda per scheda.</p>
+    <div class="acts">
+      <button class="btn primary" id="new-card" type="button">Nuova scheda</button>
+      <button class="btn" id="drop-draft" type="button" hidden>Scarta bozza</button>
+    </div>
+  </div>
+</section>
+
+<style>
+.archive{padding-top:44px}
+.arch-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px 14px;padding-bottom:14px}
+.arch-head h2{font:700 32px/1 var(--display)}
+.count{font-size:13px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.filters{margin-left:auto;display:flex;gap:6px}
+.cards{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.card{min-width:0;background:var(--sheet);border-top:3px solid var(--ink);border-radius:0 0 2px 2px}
+.card-open{display:grid;gap:10px;width:100%;padding:13px 16px 15px;background:none;border:0;text-align:left;cursor:pointer}
+.card-open.pic{grid-template-columns:1fr 64px;column-gap:14px}
+.card-open.pic>*{grid-column:1}
+.card-open.pic .thumb{grid-column:2;grid-row:1/span 3;width:64px;height:64px;object-fit:cover;border-radius:2px}
+.meta{font:500 12px/1.2 var(--ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);font-variant-numeric:tabular-nums}
+.contra{font:500 21px/1.25 var(--display);overflow-wrap:anywhere}
+.join{font:400 13px/1 var(--ui);font-style:normal;color:var(--ink2)}
+.contra em,.row .t em{font-style:italic;color:var(--accent)}
+.contra .void{font-style:italic;color:var(--ink2)}
+.marks{display:flex;align-items:center;gap:7px;font:800 15px/1 var(--display)}
+.marks i{font-style:normal;color:var(--rule)}
+.marks i.on{color:var(--ink)}
+.marks .tag{padding:4px 6px;border:1px solid var(--rule);border-radius:2px;font:600 10.5px/1 var(--ui);letter-spacing:.1em;text-transform:uppercase;color:var(--ink2)}
+.marks .tag.first{margin-left:8px}
+.marks .tag.on{background:var(--ink);border-color:var(--ink);color:var(--sheet)}
+.ex-flag{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:11px 16px;font-size:12px;color:var(--ink2)}
+.ex-flag b{font:600 11px/1.4 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.row{display:grid;grid-template-columns:40px 1fr;column-gap:12px;padding:12px 16px;border-top:1px solid var(--rule)}
+.row .l{font:900 40px/.9 var(--display)}
+.row .k{display:block;font:600 11px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.row .t{margin-top:4px;font:500 19px/1.3 var(--display)}
+.tail{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:18px}
+@media (min-width:760px){.cards{grid-template-columns:1fr 1fr}.example{grid-column:1/-1}}
+</style>
+<section class="archive" aria-labelledby="arch-h">
+  <div class="arch-head">
+    <h2 id="arch-h">Schede</h2>
+    <span class="count" id="count"></span>
+    <div class="filters" id="filters" role="group" aria-label="Filtra le schede" hidden>
+      <button class="chip" id="filter-tutte" type="button" data-filter="tutte" aria-pressed="true">Tutte</button>
+      <button class="chip" id="filter-senza" type="button" data-filter="senza" aria-pressed="false">Senza immagine</button>
+    </div>
+  </div>
+  <p class="hint" id="empty-filter" hidden>Ogni scheda ha già la sua immagine.</p>
+  <ul class="cards" id="list">
+    <li class="card example" id="example">
+      <div class="ex-flag"><b>Esempio</b><span>Sparisce alla tua prima scheda</span></div>
+      <div class="row"><span class="l" aria-hidden="true">C</span><div><span class="k">Contraddizione</span><p class="t">Paura di non avere abbastanza tempo con i miei genitori <span class="join">insieme a</span> <em>noia quando sono con loro</em></p></div></div>
+      <div class="row"><span class="l" aria-hidden="true">O</span><div><span class="k">Oggetto</span><p class="t">Mio padre, il pranzo della domenica</p></div></div>
+      <div class="row"><span class="l" aria-hidden="true">R</span><div><span class="k">Rischio</span><p class="t">Accorgermi del tempo quando è già finito</p></div></div>
+      <div class="row"><span class="l" aria-hidden="true">O</span><div><span class="k">Orologio</span><p class="t">Lui rallenta, io rimando</p></div></div>
+      <div class="row"><span></span><div><span class="k">Frase</span><p class="t">Ho paura di perdere il tempo con loro, e quando ce l'ho lo spreco.</p></div></div>
+      <div class="row"><span></span><div><span class="k">Immagine</span><p class="t">Un pranzo. Il padre racconta una storia già sentita, il figlio guarda il telefono. Poi alza gli occhi e vede le mani del padre che sbucciano una mela, lente, con troppa cura.</p></div></div>
+    </li>
+  </ul>
+  <p class="tail"><button class="link" id="export" type="button" hidden>Scarica una copia delle schede</button> <label class="link" for="import">Importa una copia</label><input class="vh" id="import" type="file" accept="application/json,.json"></p>
+  <p class="hint">Le schede vivono su questo dispositivo. Scarica una copia ogni tanto.</p>
+</section>
+</main>
+
+<style>
+.narrow{max-width:640px;margin:0 auto}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-top:22px}
+.steps button{padding:8px 0 0;background:none;border:0;border-top:3px solid var(--rule);font:900 38px/1 var(--display);color:var(--rule);text-align:left;cursor:pointer}
+.steps button.done{border-color:var(--ink);color:var(--ink)}
+.steps button[aria-current="step"]{border-color:var(--accent);color:var(--accent)}
+.recap{display:grid;gap:5px;padding-top:18px}
+.recap p{display:grid;grid-template-columns:18px 1fr;column-gap:8px;font:500 17px/1.3 var(--display);color:var(--ink2)}
+.recap b{font:800 15px/1.5 var(--display);color:var(--ink)}
+.recap em{color:var(--accent)}
+.step{min-width:0;margin:0;padding:22px 0 0;border:0}
+.step legend{padding:0;font:600 12px/1.2 var(--ui);letter-spacing:.16em;text-transform:uppercase;color:var(--ink2)}
+.step .q{margin:8px 0 6px;font:500 italic 29px/1.12 var(--display);text-wrap:balance}
+.step .hint{margin-bottom:18px}
+.pair{display:grid;gap:16px}
+.ta:focus{border-bottom-color:var(--accent)}
+.origin{padding-top:22px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.flow-note{padding-top:16px}
+.flow-nav{display:flex;gap:10px;padding-top:24px}
+.flow-nav .btn{flex:1}
+.flow-foot{padding-top:14px}
+</style>
+<main id="view-new" class="narrow" tabindex="-1" hidden>
+  <nav class="steps" id="steps" aria-label="Passi della scheda">
+    <button id="step-0" type="button" data-step="0" aria-label="Contraddizione">C</button>
+    <button id="step-1" type="button" data-step="1" aria-label="Oggetto">O</button>
+    <button id="step-2" type="button" data-step="2" aria-label="Rischio">R</button>
+    <button id="step-3" type="button" data-step="3" aria-label="Orologio">O</button>
+  </nav>
+  <div class="recap" id="recap"></div>
+  <div id="flow">
+    <fieldset class="step" data-step="0">
+      <legend>Contraddizione</legend>
+      <p class="q">Cosa senti insieme, che non dovrebbe starci?</p>
+      <p class="hint">Parti dal corpo. Due voci, mai una parola sola.</p>
+      <div class="pair">
+        <div><label class="label" for="f-c1">Sento</label><textarea class="ta" id="f-c1" data-k="c1" rows="2"></textarea></div>
+        <div><label class="label" for="f-c2">e insieme</label><textarea class="ta v2" id="f-c2" data-k="c2" rows="2"></textarea></div>
+      </div>
+    </fieldset>
+    <fieldset class="step" data-step="1" hidden>
+      <legend>Oggetto</legend>
+      <p class="q">Verso cosa, verso chi?</p>
+      <p class="hint">Una persona, un luogo, una cosa precisa.</p>
+      <label class="vh" for="f-oggetto">Oggetto</label>
+      <textarea class="ta" id="f-oggetto" data-k="oggetto" rows="2"></textarea>
+    </fieldset>
+    <fieldset class="step" data-step="2" hidden>
+      <legend>Rischio</legend>
+      <p class="q">Cosa rischi di perdere?</p>
+      <p class="hint">Quello che è in gioco se niente cambia.</p>
+      <label class="vh" for="f-rischio">Rischio</label>
+      <textarea class="ta" id="f-rischio" data-k="rischio" rows="2"></textarea>
+    </fieldset>
+    <fieldset class="step" data-step="3" hidden>
+      <legend>Orologio</legend>
+      <p class="q">Cosa sta finendo? Quanto è tardi?</p>
+      <p class="hint">Il tempo che preme dentro la sensazione.</p>
+      <label class="vh" for="f-orologio">Orologio</label>
+      <textarea class="ta" id="f-orologio" data-k="orologio" rows="2"></textarea>
+      <div class="origin">
+        <span class="label" id="f-origine-l">Da dove viene</span>
+        <div class="chips" id="f-origine" role="group" aria-labelledby="f-origine-l">
+          <button class="chip" id="f-origine-sogno" type="button" data-origine="sogno" aria-pressed="false">Sogno</button>
+          <button class="chip" id="f-origine-giorno" type="button" data-origine="giorno" aria-pressed="false">Giorno</button>
+          <button class="chip" id="f-origine-film" type="button" data-origine="film" aria-pressed="false">Film</button>
+          <button class="chip" id="f-origine-persona" type="button" data-origine="persona" aria-pressed="false">Persona</button>
+        </div>
+      </div>
+    </fieldset>
+    <p class="hint err flow-note" id="flow-note" role="alert" hidden></p>
+    <div class="flow-nav">
+      <button class="btn" id="prev" type="button" hidden>Indietro</button>
+      <button class="btn primary" id="next" type="button">Avanti</button>
+    </div>
+    <div class="flow-foot"><button class="link" id="flow-close" type="button">Chiudi e tieni la bozza</button></div>
+  </div>
+</main>
+
+<style>
+.card-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
+.save{font-size:13px;color:var(--ink2)}
+.sheet{margin-top:8px;background:var(--sheet);border-top:3px solid var(--ink);border-radius:0 0 2px 2px}
+.sheet-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px}
+.sheet .row .ta{min-height:0;margin-top:3px;padding:2px 0;background:transparent;border-bottom:1px solid transparent;font-size:19px}
+.sheet .row .ta:focus{border-bottom-color:var(--accent);outline:0}
+.sheet .row .join{display:block;margin:8px 0 2px}
+.work{padding-top:36px}
+.work>h2{font:700 30px/1.05 var(--display)}
+.work>.hint{margin-top:6px}
+.ex{padding-top:24px}
+.ex .hint{margin:-2px 0 10px}
+.photo{display:grid;gap:10px;padding-top:12px}
+.photo img{display:block;max-width:100%;height:auto;border-radius:2px;background:var(--sheet)}
+.photo-acts{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.photo-acts:has(#e-foto:focus-visible) #photo-pick{outline:2px solid var(--accent);outline-offset:2px}
+.card-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:40px;padding-top:12px;border-top:1px solid var(--rule)}
+</style>
+<main id="view-card" class="narrow" tabindex="-1" hidden>
+  <div class="card-top">
+    <button class="link" id="card-back" type="button">← Archivio</button>
+    <span class="save" id="save-state" role="status"></span>
+  </div>
+  <article class="sheet" aria-label="Scheda">
+    <div class="sheet-head">
+      <span class="meta" id="card-date"></span>
+      <div class="chips" id="e-origine" role="group" aria-label="Da dove viene">
+        <button class="chip" id="e-origine-sogno" type="button" data-origine="sogno" aria-pressed="false">Sogno</button>
+        <button class="chip" id="e-origine-giorno" type="button" data-origine="giorno" aria-pressed="false">Giorno</button>
+        <button class="chip" id="e-origine-film" type="button" data-origine="film" aria-pressed="false">Film</button>
+        <button class="chip" id="e-origine-persona" type="button" data-origine="persona" aria-pressed="false">Persona</button>
+      </div>
+    </div>
+    <div class="row"><span class="l" aria-hidden="true">C</span><div>
+      <label class="k" for="e-c1">Contraddizione</label>
+      <textarea class="ta" id="e-c1" data-k="c1" rows="1" placeholder="Sento"></textarea>
+      <label class="join" for="e-c2">insieme a</label>
+      <textarea class="ta v2" id="e-c2" data-k="c2" rows="1" placeholder="la seconda voce"></textarea>
+    </div></div>
+    <div class="row"><span class="l" aria-hidden="true">O</span><div>
+      <label class="k" for="e-oggetto">Oggetto</label>
+      <textarea class="ta" id="e-oggetto" data-k="oggetto" rows="1" placeholder="Verso cosa, verso chi?"></textarea>
+    </div></div>
+    <div class="row"><span class="l" aria-hidden="true">R</span><div>
+      <label class="k" for="e-rischio">Rischio</label>
+      <textarea class="ta" id="e-rischio" data-k="rischio" rows="1" placeholder="Cosa rischi di perdere?"></textarea>
+    </div></div>
+    <div class="row"><span class="l" aria-hidden="true">O</span><div>
+      <label class="k" for="e-orologio">Orologio</label>
+      <textarea class="ta" id="e-orologio" data-k="orologio" rows="1" placeholder="Cosa sta finendo?"></textarea>
+    </div></div>
+  </article>
+
+  <section class="work" aria-labelledby="work-h">
+    <h2 id="work-h">Correlativo oggettivo</h2>
+    <p class="hint">Dalla scheda alla frase, dalla frase all'immagine.</p>
+    <div class="ex">
+      <label class="label" for="e-frase">Frase</label>
+      <p class="hint">Una sola. Esatta prima che bella.</p>
+      <textarea class="ta" id="e-frase" data-k="frase" rows="2"></textarea>
+    </div>
+    <div class="ex">
+      <label class="label" for="e-immagine">Immagine</label>
+      <p class="hint">Niente dialogo. Nessun volto che recita. Tutte e due le voci dentro.</p>
+      <textarea class="ta" id="e-immagine" data-k="immagine" rows="3"></textarea>
+      <div class="photo" id="photo" hidden>
+        <figure id="photo-figure" hidden>
+          <img id="photo-img" alt="Foto associata alla scheda">
+          <figcaption class="hint" id="photo-miss" hidden>Foto non raggiungibile.</figcaption>
+        </figure>
+        <div class="photo-acts">
+          <label class="btn" id="photo-pick" for="e-foto"><span id="photo-pick-label">Aggiungi una tua foto</span></label>
+          <input class="vh" id="e-foto" type="file" accept="image/*">
+          <button class="link" id="photo-remove" type="button" hidden>Togli foto</button>
+        </div>
+        <p class="hint err" id="photo-note" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="ex">
+      <label class="label" for="e-prova">Prova</label>
+      <p class="hint">Raccontala a qualcuno senza dirgli la frase. Cosa ha sentito?</p>
+      <textarea class="ta" id="e-prova" data-k="prova" rows="2"></textarea>
+    </div>
+  </section>
+
+  <div class="card-foot">
+    <button class="link err" id="card-delete" type="button">Elimina scheda</button>
+    <button class="link" id="save-retry" type="button" hidden>Salva di nuovo</button>
+  </div>
+</main>
+
+</div>
+
+<style>
+dialog{max-width:min(360px,calc(100vw - 40px));padding:20px;background:var(--sheet);color:var(--ink);border:0;border-top:3px solid var(--accent);border-radius:0 0 2px 2px}
+dialog{position:fixed;left:50%;top:28%;transform:translateX(-50%);margin:0;width:calc(100vw - 40px);z-index:10}
+dialog:not([open]){display:none}
+dialog::backdrop{background:var(--veil)}
+dialog h2{font:700 24px/1.15 var(--display)}
+dialog p{margin-top:6px;color:var(--ink2)}
+.ask-acts{display:flex;gap:10px;padding-top:20px}
+.ask-acts .btn{flex:1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:calc(100vw - 40px);padding:10px 14px;background:var(--ink);color:var(--paper);border-radius:2px;font-size:14px}
+</style>
+<dialog id="ask" aria-labelledby="ask-title">
+  <h2 id="ask-title"></h2>
+  <p id="ask-body"></p>
+  <div class="ask-acts">
+    <button class="btn" id="ask-no" type="button">Tieni</button>
+    <button class="btn primary" id="ask-ok" type="button">Elimina</button>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+/* Archivio sul dispositivo. Le schede e le foto restano in questo browser, in IndexedDB. */
+(function () {
+  var M = { fromCache: false, hasPendingWrites: false };
+  var listeners = [];
+  var urls = {};
+  var dbp = new Promise(function (res, rej) {
+    var r = indexedDB.open("coro", 1);
+    r.onupgradeneeded = function () {
+      r.result.createObjectStore("schede", { keyPath: "id" });
+      r.result.createObjectStore("foto");
+    };
+    r.onsuccess = function () { res(r.result); };
+    r.onerror = function () { rej(r.error); };
+  });
+  function tx(store, mode, fn) {
+    return dbp.then(function (d) {
+      return new Promise(function (res, rej) {
+        var t = d.transaction(store, mode);
+        var req = fn(t.objectStore(store));
+        t.oncomplete = function () { res(req ? req.result : undefined); };
+        t.onerror = t.onabort = function () { rej(t.error || { code: "unavailable" }); };
+      });
+    });
+  }
+  function newId() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function emit() {
+    return tx("schede", "readonly", function (s) { return s.getAll(); }).then(function (rows) {
+      rows.sort(function (a, b) { return a.createdAt < b.createdAt ? 1 : -1; });
+      var snap = {
+        docs: rows.map(function (r) { return { id: r.id, exists: true, data: function () { return r; }, metadata: M }; }),
+        metadata: M
+      };
+      listeners.slice().forEach(function (l) { l.next(snap); });
+    });
+  }
+  function docRef(id) {
+    return {
+      id: id,
+      set: function (data) {
+        return tx("schede", "readwrite", function (s) { return s.put(Object.assign({}, data, { id: id })); }).then(emit);
+      },
+      update: function (patch) {
+        return tx("schede", "readonly", function (s) { return s.get(id); }).then(function (old) {
+          if (!old) throw { code: "invalid_argument" };
+          return tx("schede", "readwrite", function (s) { return s.put(Object.assign({}, old, patch, { id: id })); });
+        }).then(emit);
+      },
+      delete: function () {
+        return tx("schede", "readwrite", function (s) { return s.delete(id); }).then(emit);
+      }
+    };
+  }
+  var col = {
+    doc: function (id) { return docRef(id || newId()); },
+    orderBy: function () { return col; },
+    onSnapshot: function (next, error) {
+      var l = { next: next };
+      listeners.push(l);
+      emit().catch(function (e) { if (error) error(e); });
+      return function () { listeners = listeners.filter(function (x) { return x !== l; }); };
+    }
+  };
+  var assets = {
+    upload: function (blob) {
+      var id = newId();
+      return tx("foto", "readwrite", function (s) { return s.put(blob, id); }).then(function () {
+        urls[id] = URL.createObjectURL(blob);
+        return { id: id, url: urls[id], sizeBytes: blob.size, contentType: blob.type };
+      });
+    },
+    delete: function (id) {
+      return tx("foto", "readwrite", function (s) { return s.delete(id); }).then(function () {
+        if (urls[id]) { URL.revokeObjectURL(urls[id]); delete urls[id]; }
+        return { deleted: true };
+      });
+    }
+  };
+  var downloads = {
+    save: function (r) {
+      var a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([r.data], { type: "application/json" }));
+      a.download = r.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      return Promise.resolve({ status: "saved" });
+    }
+  };
+  var ready = dbp.then(function (d) {
+    return new Promise(function (res) {
+      var t = d.transaction("foto", "readonly");
+      var c = t.objectStore("foto").openCursor();
+      c.onsuccess = function () {
+        var cur = c.result;
+        if (!cur) return;
+        try { urls[cur.key] = URL.createObjectURL(cur.value); } catch (e) { /* foto illeggibile */ }
+        cur.continue();
+      };
+      t.oncomplete = t.onerror = function () { res(); };
+    });
+  });
+  var caps = {
+    db: { doc: function () { return { collection: function () { return col; } }; } },
+    user: { id: function () { return Promise.resolve("io"); } },
+    assets: assets,
+    downloads: downloads
+  };
+  window.__fotoUrl = function (id) { return urls[id] || ""; };
+  window.claude = { use: function (n) { return ready.then(function () { return caps[n] || null; }, function () { return null; }); } };
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* facoltativo */ }
+
+  function say(msg) { var t = document.getElementById("toast"); t.textContent = msg; t.hidden = false; setTimeout(function () { t.hidden = true; }, 2600); }
+  function str(v) { return typeof v === "string" ? v : ""; }
+  document.getElementById("import").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var list;
+      try { list = JSON.parse(rd.result).schede; } catch (err) { list = null; }
+      if (!Array.isArray(list)) { say("File non riconosciuto"); return; }
+      var rows = list.map(function (x) {
+        var c = x.contraddizione || {};
+        var now = new Date().toISOString();
+        return { id: str(x.id) || newId(), v: 1, createdAt: str(x.creata) || now, updatedAt: str(x.modificata) || now, origine: str(x.origine), foto: "",
+          c1: str(c.sento), c2: str(c.insieme), oggetto: str(x.oggetto), rischio: str(x.rischio), orologio: str(x.orologio),
+          frase: str(x.frase), scartata: str(x.primaImmagine), immagine: str(x.immagine), prova: str(x.prova) };
+      });
+      dbp.then(function (d) {
+        return new Promise(function (res, rej) {
+          var t = d.transaction("schede", "readwrite"), s = t.objectStore("schede");
+          rows.forEach(function (r) {
+            var g = s.get(r.id);
+            g.onsuccess = function () { if (!g.result) s.put(r); };
+          });
+          t.oncomplete = res; t.onerror = rej;
+        });
+      }).then(emit).then(function () { say("Copia importata"); }, function () { say("Importazione non riuscita"); });
+      e.target.value = "";
+    };
+    rd.readAsText(f);
+  });
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+})();
+</script>
+<script>
+(() => {
+"use strict";
+
+const $ = id => document.getElementById(id);
+const CORE = ["c1", "c2", "oggetto", "rischio", "orologio"];
+const EXTRA = ["frase", "immagine", "prova"];
+const ALL = CORE.concat(EXTRA);
+const ORIGINI = { sogno: "Sogno", giorno: "Giorno", film: "Film", persona: "Persona" };
+const VIEWS = { home: "view-home", new: "view-new", card: "view-card" };
+const DRAFT_KEY = "coro.bozza.v1";
+
+/* Stato della pagina. Le schede vivono nell'archivio, qui solo vista, passo e bozza. */
+const state = { view: "home", step: 0, draft: blankDraft(), openId: null, filter: "tutte" };
+const store = { status: "connecting", col: null, assets: null, downloads: null, unsub: null };
+const writer = { pending: {}, timer: null, promise: null, error: null };
+let cards = [];
+let loaded = false;
+let resume = null;
+let started = false;
+let photoBusy = false;
+let askResolve = null;
+let toastTimer = null;
+
+/* ---------- utilità ---------- */
+function str(v) { return typeof v === "string" ? v : ""; }
+function has(v) { return str(v).trim() !== ""; }
+function blankDraft() { return { origine: "", c1: "", c2: "", oggetto: "", rischio: "", orologio: "" }; }
+function draftHasText(d) { return !!d && CORE.some(k => has(d[k])); }
+function cleanDraft(d) {
+  const out = blankDraft();
+  if (d && typeof d === "object") {
+    for (const k of CORE) out[k] = str(d[k]);
+    if (ORIGINI[d.origine]) out.origine = d.origine;
+  }
+  return out;
+}
+function readDraft() {
+  try { const raw = localStorage.getItem(DRAFT_KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
+function writeDraft() {
+  try {
+    if (draftHasText(state.draft) || state.draft.origine) localStorage.setItem(DRAFT_KEY, JSON.stringify(state.draft));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch (e) { /* la bozza resta in memoria */ }
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+const fmtDate = (() => {
+  let f = null;
+  try { f = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "short", year: "numeric" }); } catch (e) { /* formato di riserva */ }
+  return iso => {
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return f ? f.format(d) : d.toLocaleDateString();
+  };
+})();
+function byId(id) { return cards.find(c => c.id === id) || null; }
+function note(id, text) { const n = $(id); n.textContent = text || ""; n.hidden = !text; }
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2600);
+}
+const sizesItself = !!(window.CSS && CSS.supports && CSS.supports("field-sizing", "content"));
+function grow(t) {
+  if (sizesItself || !t || t.tagName !== "TEXTAREA") return;
+  t.style.height = "auto";
+  t.style.height = (t.scrollHeight + t.offsetHeight - t.clientHeight) + "px";
+}
+function growAll(root) { root.querySelectorAll("textarea").forEach(grow); }
+function setChips(prefix, value) {
+  for (const k in ORIGINI) $(prefix + k).setAttribute("aria-pressed", String(k === value));
+}
+async function retry(fn) {
+  try { return await fn(); }
+  catch (e) {
+    if (!e || e.code !== "unavailable") throw e;
+    await new Promise(r => setTimeout(r, 400 + Math.random() * 800));
+    return fn();
+  }
+}
+function saveErrorText(e) {
+  const code = e && e.code;
+  if (code === "quota_exceeded") return "Archivio pieno. Elimina qualche scheda e riprova.";
+  if (code === "resource_exhausted") return "Troppe scritture ravvicinate. Riprova tra poco.";
+  return "Non salvata. Riprova.";
+}
+
+/* ---------- viste ---------- */
+function show(view) {
+  state.view = view;
+  for (const k in VIEWS) $(VIEWS[k]).hidden = k !== view;
+  try { window.scrollTo(0, 0); } catch (e) { /* nessuno scorrimento */ }
+}
+function goHome() {
+  flush();
+  state.openId = null;
+  show("home");
+  renderHome();
+}
+function renderHome() {
+  const draft = draftHasText(state.draft);
+  $("new-card").textContent = draft ? "Riprendi la bozza" : "Nuova scheda";
+  $("drop-draft").hidden = !draft;
+  renderList();
+}
+
+/* ---------- archivio ---------- */
+function visibleCards() {
+  return state.filter === "senza" ? cards.filter(c => !has(c.immagine)) : cards;
+}
+function fotoUrl(id) { return window.__fotoUrl ? window.__fotoUrl(str(id)) : ""; }
+function contraNode(c, tag) {
+  const s = el(tag || "span", "contra");
+  const a = str(c.c1).trim(), z = str(c.c2).trim();
+  if (!a && !z) { s.appendChild(el("span", "void", "Contraddizione da scrivere")); return s; }
+  if (a) s.appendChild(document.createTextNode(a));
+  if (a && z) s.appendChild(el("span", "join", " insieme a "));
+  if (z) s.appendChild(el("em", null, z));
+  return s;
+}
+function marksNode(c) {
+  const m = el("span", "marks");
+  const parts = [
+    ["C", has(c.c1) && has(c.c2), "contraddizione"],
+    ["O", has(c.oggetto), "oggetto"],
+    ["R", has(c.rischio), "rischio"],
+    ["O", has(c.orologio), "orologio"]
+  ];
+  const missing = [];
+  for (const p of parts) {
+    const n = el("i", p[1] ? "on" : "", p[0]);
+    n.setAttribute("aria-hidden", "true");
+    m.appendChild(n);
+    if (!p[1]) missing.push(p[2]);
+  }
+  const f = el("i", "tag first" + (has(c.frase) ? " on" : ""), "frase");
+  const im = el("i", "tag" + (has(c.immagine) ? " on" : ""), "immagine");
+  f.setAttribute("aria-hidden", "true");
+  im.setAttribute("aria-hidden", "true");
+  m.appendChild(f);
+  m.appendChild(im);
+  if (!has(c.frase)) missing.push("frase");
+  if (!has(c.immagine)) missing.push("immagine");
+  m.setAttribute("role", "img");
+  m.setAttribute("aria-label", missing.length ? "Manca " + missing.join(", ") : "Scheda completa");
+  return m;
+}
+function cardItem(c) {
+  const li = el("li", "card");
+  li.dataset.id = c.id;
+  const b = el("button", "card-open");
+  b.type = "button";
+  b.dataset.id = c.id;
+  b.appendChild(el("span", "meta", [fmtDate(c.createdAt), ORIGINI[c.origine]].filter(Boolean).join(" · ")));
+  b.appendChild(contraNode(c));
+  b.appendChild(marksNode(c));
+  const url = fotoUrl(c.foto);
+  if (url) {
+    b.classList.add("pic");
+    const img = el("img", "thumb");
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("error", () => { img.remove(); b.classList.remove("pic"); });
+    img.src = url;
+    b.appendChild(img);
+  }
+  li.appendChild(b);
+  return li;
+}
+function renderCount() {
+  const waiting = store.status === "connecting" || store.status === "slow";
+  $("count").textContent = cards.length
+    ? (cards.length === 1 ? "1 scheda" : cards.length + " schede")
+    : (waiting && !loaded ? "Carico le schede…" : "");
+}
+function renderList() {
+  const list = $("list");
+  const shown = visibleCards();
+  const active = document.activeElement;
+  const focusId = active && active.classList && active.classList.contains("card-open") ? active.dataset.id : null;
+  list.querySelectorAll("li[data-id]").forEach(n => n.remove());
+  $("example").hidden = cards.length > 0;
+  for (const c of shown) list.appendChild(cardItem(c));
+  if (focusId) {
+    const again = list.querySelector('.card-open[data-id="' + focusId.replace(/[^A-Za-z0-9_.~:@+-]/g, "") + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
+  renderCount();
+  $("filters").hidden = cards.length === 0;
+  $("filter-tutte").setAttribute("aria-pressed", String(state.filter !== "senza"));
+  $("filter-senza").setAttribute("aria-pressed", String(state.filter === "senza"));
+  $("empty-filter").hidden = !(cards.length > 0 && shown.length === 0);
+  $("export").hidden = !(store.downloads && cards.length);
+}
+
+/* ---------- nuova scheda ---------- */
+function openFlow() {
+  for (const k of CORE) $("f-" + k).value = str(state.draft[k]);
+  setChips("f-origine-", state.draft.origine);
+  note("flow-note", "");
+  show("new");
+  renderStep(true);
+}
+function renderRecap() {
+  const box = $("recap");
+  box.textContent = "";
+  const d = state.draft, s = state.step;
+  if (s === 0) return;
+  if (has(d.c1) || has(d.c2)) {
+    const p = el("p");
+    p.appendChild(el("b", null, "C"));
+    p.appendChild(contraNode(d, "span"));
+    p.lastChild.className = "";
+    box.appendChild(p);
+  }
+  const rest = [[1, "O", d.oggetto], [2, "R", d.rischio]];
+  for (const r of rest) {
+    if (s > r[0] && has(r[2])) {
+      const p = el("p");
+      p.appendChild(el("b", null, r[1]));
+      p.appendChild(el("span", null, str(r[2]).trim()));
+      box.appendChild(p);
+    }
+  }
+}
+function renderStep(focus) {
+  const s = state.step;
+  document.querySelectorAll("#flow .step").forEach((f, i) => { f.hidden = i !== s; });
+  document.querySelectorAll("#steps button").forEach((b, i) => {
+    b.classList.toggle("done", i < s);
+    if (i === s) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
+  });
+  $("prev").hidden = s === 0;
+  $("next").textContent = s === 3 ? "Salva scheda" : "Avanti";
+  renderRecap();
+  growAll($("view-new"));
+  if (focus) {
+    const first = document.querySelector("#flow .step:not([hidden]) textarea");
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
+  }
+}
+function nextStep() {
+  if (state.step < 3) { state.step++; renderStep(true); }
+  else saveCard();
+}
+async function saveCard() {
+  const d = state.draft;
+  if (!has(d.c1)) {
+    state.step = 0;
+    renderStep(true);
+    note("flow-note", "Scrivi almeno la prima voce della contraddizione.");
+    return;
+  }
+  if (!store.col) {
+    note("flow-note", store.status === "connecting" || store.status === "slow"
+      ? "L'archivio non è ancora collegato. La bozza resta qui, riprova tra poco."
+      : "Archivio del telefono non disponibile. La bozza resta qui.");
+    return;
+  }
+  const now = new Date().toISOString();
+  const data = { v: 1, createdAt: now, updatedAt: now, origine: ORIGINI[d.origine] ? d.origine : "", foto: "" };
+  for (const k of CORE) data[k] = str(d[k]).trim();
+  for (const k of EXTRA) data[k] = "";
+  const btn = $("next");
+  const ref = store.col.doc();
+  btn.disabled = true;
+  btn.textContent = "Salvo…";
+  try { await retry(() => ref.set(data)); }
+  catch (e) {
+    btn.disabled = false;
+    btn.textContent = "Salva scheda";
+    note("flow-note", saveErrorText(e));
+    return;
+  }
+  btn.disabled = false;
+  if (!byId(ref.id)) cards.unshift(Object.assign({ id: ref.id }, data));
+  state.draft = blankDraft();
+  state.step = 0;
+  writeDraft();
+  note("flow-note", "");
+  openCard(ref.id);
+  toast("Scheda salvata");
+}
+
+/* ---------- scheda aperta ---------- */
+function setSaveState(s) {
+  const text = { dirty: "Da salvare", saving: "Salvo…", saved: "Salvato", error: "Non salvato", idle: "" }[s] || "";
+  $("save-state").textContent = text;
+  $("save-retry").hidden = s !== "error";
+}
+function renderPhoto(c) {
+  const url = fotoUrl(c && c.foto);
+  const img = $("photo-img");
+  const can = !!store.assets;
+  $("photo").hidden = !can && !url;
+  $("photo-figure").hidden = !url;
+  if (url) {
+    if (img.dataset.foto !== c.foto) { img.dataset.foto = c.foto; $("photo-miss").hidden = true; img.src = url; }
+  } else {
+    delete img.dataset.foto;
+    img.removeAttribute("src");
+  }
+  $("photo-pick").hidden = !can;
+  $("photo-pick-label").textContent = photoBusy ? "Carico la foto…" : (url ? "Cambia foto" : "Aggiungi una tua foto");
+  $("photo-remove").hidden = !(can && url) || photoBusy;
+}
+function openCard(id) {
+  const c = byId(id);
+  if (!c) { goHome(); return; }
+  state.openId = id;
+  $("card-date").textContent = fmtDate(c.createdAt);
+  for (const k of ALL) $("e-" + k).value = str(c[k]);
+  setChips("e-origine-", str(c.origine));
+  note("photo-note", "");
+  setSaveState(writer.pending[id] ? "dirty" : "idle");
+  renderPhoto(c);
+  show("card");
+  growAll($("view-card"));
+}
+function applyLocal(id, patch) {
+  const c = byId(id);
+  if (c) Object.assign(c, patch);
+}
+function queueSave(id, patch) {
+  writer.pending[id] = Object.assign(writer.pending[id] || {}, patch);
+  applyLocal(id, patch);
+  setSaveState("dirty");
+  clearTimeout(writer.timer);
+  writer.timer = setTimeout(flush, 900);
+}
+function flush() {
+  clearTimeout(writer.timer);
+  if (!writer.promise) writer.promise = drain().finally(() => { writer.promise = null; });
+  return writer.promise;
+}
+async function drain() {
+  let wrote = false;
+  for (;;) {
+    const id = Object.keys(writer.pending)[0];
+    if (!id) break;
+    if (!store.col) { setSaveState("error"); return false; }
+    const patch = writer.pending[id];
+    delete writer.pending[id];
+    setSaveState("saving");
+    try {
+      await retry(() => store.col.doc(id).update(Object.assign({}, patch, { updatedAt: new Date().toISOString() })));
+      wrote = true;
+    } catch (e) {
+      writer.pending[id] = Object.assign({}, patch, writer.pending[id] || {});
+      writer.error = e;
+      setSaveState("error");
+      return false;
+    }
+  }
+  if (wrote) setSaveState("saved");
+  return true;
+}
+async function saveNow(id, patch) {
+  queueSave(id, patch);
+  let ok = await flush();
+  if (ok && writer.pending[id]) ok = await flush();
+  if (!ok) throw writer.error || new Error("save");
+}
+function restoreValues(values) {
+  const id = state.openId;
+  if (!id || !values) return;
+  const patch = {};
+  for (const k of ALL) {
+    const t = $("e-" + k);
+    if (typeof values[k] === "string" && values[k] !== t.value) { t.value = values[k]; patch[k] = values[k]; }
+  }
+  if (Object.keys(patch).length) queueSave(id, patch);
+  growAll($("view-card"));
+}
+
+/* ---------- foto ---------- */
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve({ img, url }); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("decode")); };
+    img.src = url;
+  });
+}
+async function shrink(file) {
+  const plain = /^image\/(jpeg|png|webp|gif)$/.test(file.type);
+  const MAX = 1800;
+  try {
+    const { img, url } = await loadImage(file);
+    const w = img.naturalWidth, h = img.naturalHeight;
+    const scale = Math.min(1, MAX / Math.max(w, h));
+    if (scale === 1 && plain && file.size < 1500000) { URL.revokeObjectURL(url); return file; }
+    const c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * scale));
+    c.height = Math.max(1, Math.round(h * scale));
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    URL.revokeObjectURL(url);
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.85));
+    if (blob) return blob;
+  } catch (e) { /* si prova con il file originale */ }
+  if (plain) return file;
+  throw { code: "local_type", message: "Formato non leggibile qui. Usa una foto JPEG o PNG." };
+}
+function photoErrorText(e) {
+  const code = e && e.code;
+  if (code === "local_type" || code === "unsupported_type") return str(e.message) || "Formato non supportato.";
+  if (code === "too_large") return "Foto troppo grande. Scegline una più leggera.";
+  if (code === "quota_or_state") return "Spazio per le foto esaurito. Togli una foto da un'altra scheda.";
+  if (code === "rate_limited") return "Troppe foto di seguito. Riprova tra poco.";
+  return "Foto non caricata. Riprova.";
+}
+async function pickPhoto(file) {
+  const id = state.openId;
+  const c = byId(id);
+  if (!file || !c || !store.assets || photoBusy) return;
+  photoBusy = true;
+  note("photo-note", "");
+  renderPhoto(c);
+  try {
+    const blob = await shrink(file);
+    const res = await store.assets.upload(blob, blob.type ? undefined : { type: "image/jpeg" });
+    const old = str(c.foto);
+    try { await saveNow(id, { foto: res.id }); }
+    catch (e) { store.assets.delete(res.id).catch(() => {}); throw e; }
+    if (old && old !== res.id) store.assets.delete(old).catch(() => {});
+    if (state.openId === id) {
+      const img = $("photo-img");
+      img.dataset.foto = res.id;
+      $("photo-miss").hidden = true;
+      img.src = res.url;
+    }
+  } catch (e) {
+    note("photo-note", photoErrorText(e));
+  } finally {
+    photoBusy = false;
+    $("e-foto").value = "";
+    const now = byId(state.openId);
+    if (now) renderPhoto(now);
+  }
+}
+async function removePhoto() {
+  const id = state.openId;
+  const c = byId(id);
+  if (!c || !c.foto) return;
+  const ok = await ask("Togliere la foto?", "Viene cancellata da questo dispositivo. Il testo dell'immagine resta.", "Togli");
+  if (!ok) return;
+  const old = c.foto;
+  try { await saveNow(id, { foto: "" }); }
+  catch (e) { toast("Foto non tolta. Riprova."); return; }
+  if (store.assets) store.assets.delete(old).catch(() => {});
+  const now = byId(id);
+  if (now && state.openId === id) renderPhoto(now);
+}
+async function deleteCard() {
+  const id = state.openId;
+  const c = byId(id);
+  if (!c || !store.col) return;
+  const ok = await ask("Eliminare questa scheda?", "Non si può annullare.", "Elimina");
+  if (!ok) return;
+  clearTimeout(writer.timer);
+  if (writer.promise) await writer.promise;
+  delete writer.pending[id];
+  try { await retry(() => store.col.doc(id).delete()); }
+  catch (e) { toast("Scheda non eliminata. Riprova."); return; }
+  if (c.foto && store.assets) store.assets.delete(c.foto).catch(() => {});
+  cards = cards.filter(x => x.id !== id);
+  state.openId = null;
+  show("home");
+  renderHome();
+  toast("Scheda eliminata");
+}
+
+/* ---------- conferma ---------- */
+function ask(title, body, okLabel) {
+  return new Promise(resolve => {
+    const d = $("ask");
+    $("ask-title").textContent = title;
+    $("ask-body").textContent = body;
+    $("ask-ok").textContent = okLabel;
+    askResolve = resolve;
+    try { if (typeof d.showModal === "function") d.showModal(); else d.setAttribute("open", ""); }
+    catch (e) { d.setAttribute("open", ""); }
+  });
+}
+function closeAsk(answer) {
+  const d = $("ask");
+  const r = askResolve;
+  askResolve = null;
+  try { if (typeof d.close === "function" && d.open) d.close(); else d.removeAttribute("open"); }
+  catch (e) { d.removeAttribute("open"); }
+  if (r) r(answer === true);
+}
+
+/* ---------- copia ed esportazione ---------- */
+function exportRow(c) {
+  return {
+    "Data": fmtDate(c.createdAt),
+    "Origine": ORIGINI[c.origine] || "",
+    "Contraddizione": [str(c.c1).trim(), str(c.c2).trim()].filter(Boolean).join(" insieme a "),
+    "Oggetto": str(c.oggetto),
+    "Rischio": str(c.rischio),
+    "Orologio": str(c.orologio),
+    "Frase": str(c.frase),
+    "Immagine": str(c.immagine),
+    "Prova": str(c.prova)
+  };
+}
+async function exportAll() {
+  if (!store.downloads || !cards.length) return;
+  const payload = {
+    sistema: "CORO",
+    esportato: new Date().toISOString(),
+    schede: cards.map(c => ({
+      id: c.id,
+      creata: str(c.createdAt),
+      modificata: str(c.updatedAt),
+      origine: str(c.origine),
+      contraddizione: { sento: str(c.c1), insieme: str(c.c2) },
+      oggetto: str(c.oggetto),
+      rischio: str(c.rischio),
+      orologio: str(c.orologio),
+      frase: str(c.frase),
+      immagine: str(c.immagine),
+      prova: str(c.prova)
+    }))
+  };
+  try {
+    await store.downloads.save({ filename: "schede-coro.json", data: JSON.stringify(payload, null, 2) });
+    toast("Copia salvata");
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "declined") return;
+    toast(code === "host_unavailable" ? "Qui non si salvano file. Apri la pagina in un browser." : "Copia non salvata. Riprova.");
+  }
+}
+
+/* ---------- archivio remoto ---------- */
+function use(name) {
+  try {
+    const c = window.claude;
+    if (!c || typeof c.use !== "function") return Promise.resolve(null);
+    return Promise.resolve(c.use(name)).catch(() => null);
+  } catch (e) { return Promise.resolve(null); }
+}
+function setStatus(s) {
+  store.status = s;
+  const text = {
+    slow: "L'archivio non risponde ancora. Continuo a provare.",
+    unavailable: "Archivio del telefono non disponibile. Esci dalla navigazione privata e riapri.",
+    error: "Archivio non raggiungibile."
+  }[s] || "";
+  $("store-text").textContent = text;
+  $("store-note").hidden = !text;
+  $("store-retry").hidden = s !== "error";
+  renderCount();
+}
+function overlayPending() {
+  for (const id in writer.pending) applyLocal(id, writer.pending[id]);
+}
+function afterCards(snap) {
+  const firm = !snap.metadata.fromCache && !snap.metadata.hasPendingWrites;
+  if (resume && byId(resume.openId)) {
+    const r = resume;
+    resume = null;
+    openCard(r.openId);
+    restoreValues(r.values);
+    return;
+  }
+  if (resume && firm) resume = null;
+  if (state.view !== "card" || !state.openId) return;
+  const c = byId(state.openId);
+  if (c) renderPhoto(c);
+  else if (firm) {
+    delete writer.pending[state.openId];
+    state.openId = null;
+    show("home");
+    renderHome();
+    toast("Scheda non più presente");
+  }
+}
+function subscribe() {
+  if (store.unsub) { try { store.unsub(); } catch (e) { /* già chiuso */ } store.unsub = null; }
+  const slow = setTimeout(() => { if (!loaded && store.status === "connecting") setStatus("slow"); }, 10000);
+  store.unsub = store.col.orderBy("createdAt", "desc").onSnapshot(snap => {
+    cards = snap.docs.map(d => Object.assign({ id: d.id }, d.data()));
+    overlayPending();
+    if (!snap.metadata.fromCache) {
+      loaded = true;
+      clearTimeout(slow);
+      setStatus("ready");
+    }
+    renderList();
+    afterCards(snap);
+  }, () => {
+    clearTimeout(slow);
+    setStatus("error");
+  });
+}
+async function connect() {
+  const slow = setTimeout(() => { if (store.status === "connecting") setStatus("slow"); }, 10000);
+  let db = null, uid = null;
+  try {
+    const got = await Promise.all([use("db"), use("user")]);
+    db = got[0];
+    uid = got[1] ? await got[1].id() : null;
+  } catch (e) { /* trattato come archivio assente */ }
+  clearTimeout(slow);
+  if (!db || !uid) { setStatus("unavailable"); return; }
+  try { store.col = db.doc("data/users/" + uid + "/coro").collection("schede"); }
+  catch (e) { setStatus("unavailable"); return; }
+  setStatus("connecting");
+  subscribe();
+  use("assets").then(a => {
+    store.assets = a;
+    const c = state.view === "card" ? byId(state.openId) : null;
+    if (c) renderPhoto(c);
+  });
+  use("downloads").then(d => { store.downloads = d; renderList(); });
+}
+
+/* ---------- eventi ---------- */
+function bind() {
+  $("brand").addEventListener("click", goHome);
+  $("new-card").addEventListener("click", openFlow);
+  $("drop-draft").addEventListener("click", () => {
+    state.draft = blankDraft();
+    state.step = 0;
+    writeDraft();
+    renderHome();
+    toast("Bozza scartata");
+  });
+  $("store-retry").addEventListener("click", () => {
+    setStatus("connecting");
+    if (store.col) subscribe(); else connect();
+  });
+  $("filters").addEventListener("click", e => {
+    const b = e.target.closest("[data-filter]");
+    if (!b) return;
+    state.filter = b.dataset.filter === "senza" ? "senza" : "tutte";
+    renderList();
+  });
+  $("list").addEventListener("click", e => {
+    const b = e.target.closest(".card-open");
+    if (b) openCard(b.dataset.id);
+  });
+  $("export").addEventListener("click", exportAll);
+
+  $("steps").addEventListener("click", e => {
+    const b = e.target.closest("[data-step]");
+    if (!b) return;
+    state.step = Math.max(0, Math.min(3, +b.dataset.step || 0));
+    renderStep(true);
+  });
+  $("prev").addEventListener("click", () => { if (state.step > 0) { state.step--; renderStep(true); } });
+  $("next").addEventListener("click", nextStep);
+  $("flow-close").addEventListener("click", goHome);
+  $("flow").addEventListener("input", e => {
+    const t = e.target;
+    if (!t.dataset || !t.dataset.k) return;
+    state.draft[t.dataset.k] = t.value;
+    writeDraft();
+    grow(t);
+    note("flow-note", "");
+  });
+  $("flow").addEventListener("keydown", e => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); nextStep(); }
+  });
+  $("f-origine").addEventListener("click", e => {
+    const b = e.target.closest("[data-origine]");
+    if (!b) return;
+    state.draft.origine = state.draft.origine === b.dataset.origine ? "" : b.dataset.origine;
+    setChips("f-origine-", state.draft.origine);
+    writeDraft();
+  });
+
+  $("card-back").addEventListener("click", goHome);
+  $("view-card").addEventListener("input", e => {
+    const t = e.target;
+    if (!t.dataset || !t.dataset.k || !state.openId) return;
+    grow(t);
+    queueSave(state.openId, { [t.dataset.k]: t.value });
+  });
+  $("e-origine").addEventListener("click", e => {
+    const b = e.target.closest("[data-origine]");
+    const c = byId(state.openId);
+    if (!b || !c) return;
+    const v = str(c.origine) === b.dataset.origine ? "" : b.dataset.origine;
+    setChips("e-origine-", v);
+    queueSave(state.openId, { origine: v });
+    flush();
+  });
+  $("e-foto").addEventListener("change", e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) pickPhoto(f);
+  });
+  $("photo-remove").addEventListener("click", removePhoto);
+  $("photo-img").addEventListener("error", () => { if ($("photo-img").getAttribute("src")) $("photo-miss").hidden = false; });
+  $("photo-img").addEventListener("load", () => { $("photo-miss").hidden = true; });
+  $("card-delete").addEventListener("click", deleteCard);
+  $("save-retry").addEventListener("click", () => { flush(); });
+
+  $("ask-ok").addEventListener("click", () => closeAsk(true));
+  $("ask-no").addEventListener("click", () => closeAsk(false));
+  $("ask").addEventListener("close", () => { if (askResolve) closeAsk(false); });
+
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  window.addEventListener("pagehide", () => { flush(); });
+  window.addEventListener("claude:export", e => {
+    try {
+      if (cards.length && e.detail && typeof e.detail.setRows === "function") e.detail.setRows("#list", cards.map(exportRow));
+    } catch (err) { /* resta la copia della pagina */ }
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => growAll(document));
+}
+
+/* ---------- avvio e ripresa dopo un aggiornamento ---------- */
+function snapshot() {
+  const s = { view: state.view, step: state.step, draft: state.draft, openId: state.openId, filter: state.filter, edit: null };
+  if (state.view === "card" && state.openId) {
+    const values = {};
+    for (const k of ALL) values[k] = $("e-" + k).value;
+    s.edit = { id: state.openId, values };
+  }
+  return s;
+}
+function start(data) {
+  const d = data && typeof data === "object" ? data : {};
+  if (!started) {
+    started = true;
+    state.draft = cleanDraft(draftHasText(d.draft) ? d.draft : readDraft());
+    bind();
+    connect();
+  }
+  if (typeof d.step === "number") state.step = Math.max(0, Math.min(3, d.step | 0));
+  if (d.filter === "senza") state.filter = "senza";
+  if (d.view === "card" && typeof d.openId === "string") {
+    resume = { openId: d.openId, values: d.edit && d.edit.id === d.openId ? d.edit.values : null };
+  }
+  if (d.view === "new") openFlow();
+  else { show("home"); renderHome(); }
+}
+
+const hot = window.claude && window.claude.hot;
+try { if (hot && typeof hot.snapshot === "function") hot.snapshot(snapshot); } catch (e) { /* senza ripresa */ }
+if (hot && typeof hot.ready === "function") {
+  try { hot.ready(start); } catch (e) { start({}); }
+  setTimeout(() => { if (!started) start({}); }, 1500);
+} else {
+  start((hot && hot.data) || {});
+}
+})();
+</script>
+</body>
+</html>

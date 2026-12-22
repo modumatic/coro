@@ -1,0 +1,10 @@
+{
+  "name": "Sistema CORO",
+  "short_name": "CORO",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#D9E2E7",
+  "theme_color": "#D9E2E7",
+  "lang": "it"
+}
